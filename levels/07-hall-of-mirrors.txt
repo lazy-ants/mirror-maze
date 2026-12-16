@@ -1,0 +1,12 @@
+name: Hall of Mirrors
+hint: Somebody left a mirror in the way.
+slash: 1
+backslash: 1
+---
+###########
+#>...\...o#
+#.........#
+#.....#...#
+#.....#...#
+#.........#
+###########
