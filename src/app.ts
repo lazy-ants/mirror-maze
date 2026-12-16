@@ -1,0 +1,150 @@
+import { readFileSync } from "node:fs";
+import { LevelError } from "./level.js";
+import { loadLevels, parOf, type LoadedLevel } from "./levels.js";
+import { Session } from "./session.js";
+import { solve } from "./solver.js";
+import { loadProgress, progressPath, saveProgress, type Progress } from "./storage.js";
+import { detectColor, makeTheme } from "./theme.js";
+import { runUi, type TerminalInput, type TerminalOutput } from "./ui.js";
+
+export const HELP = `mirror-maze - bend the laser with mirrors until every target lights up
+
+Usage: mirror-maze [options]
+
+Options:
+  -l, --level <n>   start on level n
+      --list        list the levels and your progress
+      --solve <n>   print a solution for level n (spoiler!)
+  -h, --help        show this help
+  -v, --version     show the version
+
+Progress is saved to $MIRROR_MAZE_SAVE, or $XDG_DATA_HOME/mirror-maze/progress.json,
+or ~/.local/share/mirror-maze/progress.json. NO_COLOR turns colours off.
+`;
+
+export interface Io {
+  stdin: TerminalInput;
+  stdout: TerminalOutput;
+  stderr: TerminalOutput;
+  env: Record<string, string | undefined>;
+  isTTY: boolean;
+  /** Overridable so tests can use their own campaign. */
+  levels?: () => LoadedLevel[];
+}
+
+interface Args {
+  help: boolean;
+  version: boolean;
+  list: boolean;
+  level?: number;
+  solve?: number;
+}
+
+class UsageError extends Error {}
+
+function levelNumber(flag: string, value: string | undefined): number {
+  if (value === undefined || !/^\d+$/.test(value)) throw new UsageError(`${flag} needs a level number`);
+  return Number(value);
+}
+
+export function parseArgs(argv: readonly string[]): Args {
+  const args: Args = { help: false, version: false, list: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    const [flag, inline] = arg.startsWith("--") && arg.includes("=") ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg, undefined];
+    switch (flag) {
+      case "-h":
+      case "--help":
+        args.help = true;
+        break;
+      case "-v":
+      case "--version":
+        args.version = true;
+        break;
+      case "--list":
+        args.list = true;
+        break;
+      case "-l":
+      case "--level":
+        args.level = levelNumber(flag, inline ?? argv[++i]);
+        break;
+      case "--solve":
+        args.solve = levelNumber(flag, inline ?? argv[++i]);
+        break;
+      default:
+        throw new UsageError(`unknown option: ${arg}`);
+    }
+  }
+  return args;
+}
+
+function packageVersion(): string {
+  const raw = readFileSync(new URL("../package.json", import.meta.url), "utf8");
+  return (JSON.parse(raw) as { version: string }).version;
+}
+
+function pick(levels: readonly LoadedLevel[], n: number): LoadedLevel {
+  const found = levels[n - 1];
+  if (found === undefined) throw new UsageError(`level ${n} does not exist (1-${levels.length})`);
+  return found;
+}
+
+function listLevels(levels: readonly LoadedLevel[], progress: Progress): string {
+  const width = String(levels.length).length;
+  return levels
+    .map((l, i) => {
+      const best = progress.solved[l.id]?.mirrors;
+      const par = parOf(l.level);
+      const status = best === undefined ? "  " : best <= (par ?? best) ? "★ " : "✓ ";
+      const detail = best === undefined ? "" : `  best ${best}`;
+      return `${String(i + 1).padStart(width)}  ${status}${l.level.name}${par === null ? "" : `  (par ${par})`}${detail}`;
+    })
+    .join("\n");
+}
+
+function describeSolution(level: LoadedLevel["level"]): string {
+  const { solution } = solve(level, new Map(), { maxNodes: 2_000_000 });
+  if (solution === null) throw new Error("no solution found");
+  return solution.map((m) => `${m.mirror} at column ${m.x + 1}, row ${m.y + 1}`).join("\n");
+}
+
+/** Runs the CLI and returns the process exit code. */
+export async function main(argv: readonly string[], io: Io): Promise<number> {
+  try {
+    const args = parseArgs(argv);
+    if (args.help) return io.stdout.write(HELP), 0;
+    if (args.version) return io.stdout.write(`${packageVersion()}\n`), 0;
+
+    const levels = (io.levels ?? loadLevels)();
+    const savePath = progressPath(io.env);
+    const progress = loadProgress(savePath);
+
+    if (args.list) return io.stdout.write(`${listLevels(levels, progress)}\n`), 0;
+    if (args.solve !== undefined) return io.stdout.write(`${describeSolution(pick(levels, args.solve).level)}\n`), 0;
+
+    if (!io.isTTY) throw new UsageError("an interactive terminal is required (try --list or --help)");
+    const start = args.level === undefined ? 0 : (pick(levels, args.level), args.level - 1);
+    const session = new Session(levels, progress, {
+      start,
+      onProgress: (p) => {
+        try {
+          saveProgress(savePath, p);
+        } catch {
+          // Losing a save must never end a game in progress.
+        }
+      },
+    });
+    await runUi(session, { input: io.stdin, output: io.stdout, theme: makeTheme(detectColor(io.env, io.isTTY)) });
+    return 0;
+  } catch (err) {
+    if (err instanceof UsageError) {
+      io.stderr.write(`mirror-maze: ${err.message}\n`);
+      return 2;
+    }
+    if (err instanceof LevelError) {
+      io.stderr.write(`mirror-maze: broken level file: ${err.message}\n`);
+      return 1;
+    }
+    throw err;
+  }
+}
