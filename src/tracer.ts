@@ -28,7 +28,8 @@ interface Beam {
 }
 
 /**
- * Follows the beam from the emitter. Walls, emitters and targets absorb it; splitters (`%` like
+ * Follows the beam from the emitter. Walls, emitters and targets absorb it (a heavy target `O` needs
+ * beams from two different directions); splitters (`%` like
  * `/`, `&` like `\`) let it continue and also send a reflected copy on its way.
  * Each (cell, direction) pair is visited at most once, so the trace always terminates.
  */
@@ -51,7 +52,7 @@ export function trace(level: Level, placed: Placed = new Map()): Trace {
 
       const ch = placed.get(cellKey(x, y)) ?? cellAt(level, x, y);
       if (ch === "#" || dirFromEmitter(ch) !== undefined) break;
-      if (ch === "o") {
+      if (ch === "o" || ch === "O") {
         light(x, y, LIT_NODE);
         const k = cellKey(x, y);
         if (!hits.has(k)) hits.set(k, new Set());
@@ -71,5 +72,7 @@ export function trace(level: Level, placed: Placed = new Map()): Trace {
     }
   }
 
-  return { hits, lit, solved: level.targets.every((t) => hits.has(cellKey(t.x, t.y))) };
+  const isLit = (t: { x: number; y: number; heavy: boolean }): boolean =>
+    (hits.get(cellKey(t.x, t.y))?.size ?? 0) >= (t.heavy ? 2 : 1);
+  return { hits, lit, solved: level.targets.every(isLit) };
 }

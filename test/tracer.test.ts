@@ -108,3 +108,21 @@ test("a splitter beam blocked by a wall still lets the other branch through", ()
   const t = trace(level(["#o#.", ">%.o"]));
   assert.ok(t.solved);
 });
+
+test("a heavy target is not lit by a single beam", () => {
+  assert.ok(!trace(level([">.O"])).solved);
+});
+
+test("a heavy target is lit when a splitter delivers beams from two directions", () => {
+  // The straight branch arrives travelling east; the reflected branch loops over the top
+  // and arrives travelling south.
+  const t = trace(level(["./.\\.", ">%.O."]));
+  assert.ok(t.solved);
+  assert.deepEqual([...t.hits.get(cellKey(3, 1))!].sort(), [EAST, SOUTH]);
+});
+
+test("a heavy target stays dark when only one branch reaches it", () => {
+  const t = trace(level(["./...", ">%.O."]));
+  assert.ok(!t.solved);
+  assert.deepEqual([...t.hits.get(cellKey(3, 1))!], [EAST]);
+});

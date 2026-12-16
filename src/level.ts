@@ -62,6 +62,8 @@ export function parseHeader(lines: string[]): Header {
 export interface Target {
   x: number;
   y: number;
+  /** A heavy target (`O`) only lights when beams arrive from two different directions. */
+  heavy: boolean;
 }
 
 export interface Emitter {
@@ -86,7 +88,7 @@ export function cellAt(level: Pick<Level, "grid" | "width" | "height">, x: numbe
 }
 
 /** Every character a level file may contain. */
-export const ALLOWED_CELLS = "#.><^vo/\\%&";
+export const ALLOWED_CELLS = "#.><^voO/\\%&";
 
 export function parseLevel(text: string): Level {
   const { header, grid } = splitSource(text);
@@ -110,7 +112,7 @@ export function parseLevel(text: string): Level {
         if (emitter !== undefined) throw new LevelError("level has more than one emitter");
         emitter = { x, y, dir };
       }
-      if (ch === "o") targets.push({ x, y });
+      if (ch === "o" || ch === "O") targets.push({ x, y, heavy: ch === "O" });
     });
   });
   if (emitter === undefined) throw new LevelError("level has no emitter (one of > < ^ v)");

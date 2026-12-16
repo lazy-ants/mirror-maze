@@ -53,7 +53,7 @@ test("parseLevel finds the emitter, targets and dimensions", () => {
   assert.equal(lvl.width, 5);
   assert.equal(lvl.height, 3);
   assert.deepEqual(lvl.emitter, { x: 1, y: 1, dir: EAST });
-  assert.deepEqual(lvl.targets, [{ x: 3, y: 1 }]);
+  assert.deepEqual(lvl.targets, [{ x: 3, y: 1, heavy: false }]);
   assert.deepEqual(lvl.inventory, { "/": 1, "\\": 0 });
 });
 
@@ -63,7 +63,11 @@ test("parseLevel reads the emitter direction from its glyph", () => {
 
 test("parseLevel collects several targets in reading order", () => {
   const lvl = parseLevel("name: n\n---\no>.o\n.o..");
-  assert.deepEqual(lvl.targets, [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 1, y: 1 }]);
+  assert.deepEqual(lvl.targets, [
+    { x: 0, y: 0, heavy: false },
+    { x: 3, y: 0, heavy: false },
+    { x: 1, y: 1, heavy: false },
+  ]);
 });
 
 test("parseLevel requires an emitter and a grid", () => {
@@ -93,4 +97,9 @@ test("fixed mirrors are accepted and stay in the grid", () => {
   const lvl = parseLevel("name: n\n---\n>/.\\o");
   assert.equal(cellAt(lvl, 1, 0), "/");
   assert.equal(cellAt(lvl, 3, 0), "\\");
+});
+
+test("'O' marks a heavy target", () => {
+  const lvl = parseLevel("name: n\n---\n>.O.o");
+  assert.deepEqual(lvl.targets.map((t) => t.heavy), [true, false]);
 });
