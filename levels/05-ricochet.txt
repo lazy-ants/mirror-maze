@@ -1,0 +1,12 @@
+name: Ricochet
+hint: The mirror already on the board is fixed. Build on it.
+slash: 1
+backslash: 1
+---
+###########
+#>.\......#
+#.........#
+#.....#.o.#
+#.........#
+#.........#
+###########
