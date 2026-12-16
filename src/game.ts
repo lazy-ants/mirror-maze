@@ -2,11 +2,19 @@ import { MIRRORS, type Mirror } from "./direction.js";
 import { cellAt, type Level } from "./level.js";
 import { cellKey, trace, type Trace } from "./tracer.js";
 
+interface Change {
+  key: string;
+  before: Mirror | undefined;
+  after: Mirror | undefined;
+}
+
 /** One playthrough of a level: which mirrors the player has placed and what the beam does. */
 export class Game {
   readonly level: Level;
   private readonly placedMap = new Map<string, Mirror>();
   private cached: Trace | undefined;
+  private readonly undoStack: Change[] = [];
+  private redoStack: Change[] = [];
 
   constructor(level: Level) {
     this.level = level;
@@ -44,15 +52,64 @@ export class Game {
   /** Places (or replaces with) `mirror`. Returns false when the move is not allowed. */
   place(x: number, y: number, mirror: Mirror): boolean {
     if (!this.canPlace(x, y, mirror)) return false;
-    this.placedMap.set(cellKey(x, y), mirror);
-    this.cached = undefined;
+    this.record(cellKey(x, y), mirror);
     return true;
   }
 
   remove(x: number, y: number): boolean {
-    const removed = this.placedMap.delete(cellKey(x, y));
-    if (removed) this.cached = undefined;
-    return removed;
+    const key = cellKey(x, y);
+    if (!this.placedMap.has(key)) return false;
+    this.record(key, undefined);
+    return true;
+  }
+
+  /** Number of moves made so far (what `undo` can still take back). */
+  get moves(): number {
+    return this.undoStack.length;
+  }
+
+  get canUndo(): boolean {
+    return this.undoStack.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.redoStack.length > 0;
+  }
+
+  undo(): boolean {
+    const change = this.undoStack.pop();
+    if (change === undefined) return false;
+    this.apply(change.key, change.before);
+    this.redoStack.push(change);
+    return true;
+  }
+
+  redo(): boolean {
+    const change = this.redoStack.pop();
+    if (change === undefined) return false;
+    this.apply(change.key, change.after);
+    this.undoStack.push(change);
+    return true;
+  }
+
+  /** Takes every mirror off the board and forgets the history. */
+  reset(): void {
+    this.placedMap.clear();
+    this.undoStack.length = 0;
+    this.redoStack.length = 0;
+    this.cached = undefined;
+  }
+
+  private record(key: string, after: Mirror | undefined): void {
+    this.undoStack.push({ key, before: this.placedMap.get(key), after });
+    this.redoStack = [];
+    this.apply(key, after);
+  }
+
+  private apply(key: string, mirror: Mirror | undefined): void {
+    if (mirror === undefined) this.placedMap.delete(key);
+    else this.placedMap.set(key, mirror);
+    this.cached = undefined;
   }
 
   trace(): Trace {

@@ -56,3 +56,69 @@ test("solved follows the beam and refreshes after every change", () => {
   g.remove(1, 1);
   assert.ok(!g.solved);
 });
+
+test("undo and redo walk back and forth through placements", () => {
+  const g = new Game(level(board));
+  g.place(1, 1, "/");
+  g.place(2, 1, "\\");
+  assert.equal(g.moves, 2);
+
+  assert.ok(g.undo());
+  assert.equal(g.mirrorAt(2, 1), undefined);
+  assert.ok(g.undo());
+  assert.equal(g.mirrorAt(1, 1), undefined);
+  assert.ok(!g.undo(), "nothing left to undo");
+
+  assert.ok(g.redo());
+  assert.equal(g.mirrorAt(1, 1), "/");
+  assert.ok(g.redo());
+  assert.equal(g.mirrorAt(2, 1), "\\");
+  assert.ok(!g.redo());
+});
+
+test("undo restores a replaced or removed mirror", () => {
+  const g = new Game(level(board));
+  g.place(1, 1, "/");
+  g.place(1, 1, "\\");
+  g.undo();
+  assert.equal(g.mirrorAt(1, 1), "/");
+  g.remove(1, 1);
+  g.undo();
+  assert.equal(g.mirrorAt(1, 1), "/");
+});
+
+test("a new move after undo discards the redo history", () => {
+  const g = new Game(level(board));
+  g.place(1, 1, "/");
+  g.undo();
+  assert.ok(g.canRedo);
+  g.place(2, 1, "/");
+  assert.ok(!g.canRedo);
+});
+
+test("refused moves are not recorded", () => {
+  const g = new Game(level(board, { slash: 0, backslash: 0 }));
+  g.place(1, 1, "/");
+  g.remove(1, 1);
+  assert.equal(g.moves, 0);
+  assert.ok(!g.canUndo);
+});
+
+test("undo keeps the cached trace honest", () => {
+  const g = new Game(level(board));
+  g.place(1, 1, "/");
+  assert.ok(g.solved);
+  g.undo();
+  assert.ok(!g.solved);
+  g.redo();
+  assert.ok(g.solved);
+});
+
+test("reset clears mirrors and history", () => {
+  const g = new Game(level(board));
+  g.place(1, 1, "/");
+  g.reset();
+  assert.equal(g.mirrorsUsed, 0);
+  assert.equal(g.moves, 0);
+  assert.ok(!g.canRedo && !g.canUndo);
+});
