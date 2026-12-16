@@ -85,21 +85,36 @@ export function cellAt(level: Pick<Level, "grid" | "width" | "height">, x: numbe
   return level.grid[y]![x]!;
 }
 
+/** Every character a level file may contain. */
+export const ALLOWED_CELLS = "#.><^vo/\\";
+
 export function parseLevel(text: string): Level {
   const { header, grid } = splitSource(text);
   const meta = parseHeader(header);
+  if (meta.name === "") throw new LevelError("level needs a 'name:' header");
   if (grid.length === 0) throw new LevelError("level has no grid");
 
+  const width = grid[0]!.length;
   let emitter: Emitter | undefined;
   const targets: Target[] = [];
   grid.forEach((row, y) => {
+    if (row.length !== width) {
+      throw new LevelError(`row ${y + 1} is ${row.length} wide, expected ${width}`);
+    }
     [...row].forEach((ch, x) => {
+      if (!ALLOWED_CELLS.includes(ch)) {
+        throw new LevelError(`unknown character '${ch}' at row ${y + 1}, column ${x + 1}`);
+      }
       const dir = dirFromEmitter(ch);
-      if (dir !== undefined && emitter === undefined) emitter = { x, y, dir };
+      if (dir !== undefined) {
+        if (emitter !== undefined) throw new LevelError("level has more than one emitter");
+        emitter = { x, y, dir };
+      }
       if (ch === "o") targets.push({ x, y });
     });
   });
   if (emitter === undefined) throw new LevelError("level has no emitter (one of > < ^ v)");
+  if (targets.length === 0) throw new LevelError("level has no target");
 
-  return { ...meta, width: grid[0]!.length, height: grid.length, grid, emitter, targets };
+  return { ...meta, width, height: grid.length, grid, emitter, targets };
 }

@@ -77,3 +77,20 @@ test("cellAt treats everything outside the grid as a wall", () => {
   assert.equal(cellAt(lvl, -1, 1), "#");
   assert.equal(cellAt(lvl, 1, 99), "#");
 });
+
+test("validation: ragged rows, unknown characters and missing name are rejected", () => {
+  assert.throws(() => parseLevel("name: n\n---\n#>o#\n#..\n"), /row 2 is 3 wide, expected 4/);
+  assert.throws(() => parseLevel("name: n\n---\n#>xo#"), /unknown character 'x' at row 1, column 3/);
+  assert.throws(() => parseLevel("---\n#>o#"), /needs a 'name:'/);
+});
+
+test("validation: exactly one emitter and at least one target", () => {
+  assert.throws(() => parseLevel("name: n\n---\n>.<o"), /more than one emitter/);
+  assert.throws(() => parseLevel("name: n\n---\n#>.#"), /no target/);
+});
+
+test("fixed mirrors are accepted and stay in the grid", () => {
+  const lvl = parseLevel("name: n\n---\n>/.\\o");
+  assert.equal(cellAt(lvl, 1, 0), "/");
+  assert.equal(cellAt(lvl, 3, 0), "\\");
+});
