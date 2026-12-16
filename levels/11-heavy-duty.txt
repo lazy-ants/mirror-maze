@@ -1,0 +1,11 @@
+name: Heavy Duty
+hint: The diamond needs light from two different sides.
+slash: 1
+backslash: 1
+---
+#########
+#.......#
+#.......#
+#>.%..O.#
+#.......#
+#########
