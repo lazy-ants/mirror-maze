@@ -1,0 +1,12 @@
+name: Prism Hall
+hint: Two splitters, three targets. One of them is already lit.
+slash: 1
+backslash: 1
+---
+#############
+#..........o#
+#...........#
+#>.%...&...o#
+#...........#
+#..........o#
+#############
