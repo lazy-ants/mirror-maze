@@ -28,7 +28,8 @@ interface Beam {
 }
 
 /**
- * Follows the beam from the emitter. Walls, other emitters and targets absorb it.
+ * Follows the beam from the emitter. Walls, emitters and targets absorb it; splitters (`%` like
+ * `/`, `&` like `\`) let it continue and also send a reflected copy on its way.
  * Each (cell, direction) pair is visited at most once, so the trace always terminates.
  */
 export function trace(level: Level, placed: Placed = new Map()): Trace {
@@ -60,6 +61,10 @@ export function trace(level: Level, placed: Placed = new Map()): Trace {
       if (ch === "/" || ch === "\\") {
         light(x, y, LIT_NODE);
         dir = reflect(dir, ch);
+      } else if (ch === "%" || ch === "&") {
+        // Beam splitter: half-silvered mirror. One beam carries on, one is reflected.
+        light(x, y, LIT_NODE);
+        queue.push({ x, y, dir: reflect(dir, ch === "%" ? "/" : "\\") });
       } else {
         light(x, y, isHorizontal(dir) ? LIT_HORIZONTAL : LIT_VERTICAL);
       }

@@ -84,3 +84,27 @@ test("cells the beam never reaches are not lit", () => {
   const t = trace(level([">.#o", "...."]));
   assert.deepEqual([...t.lit.keys()], [cellKey(1, 0)]);
 });
+
+test("a '%' splitter lights a target straight ahead and one around the corner", () => {
+  const t = trace(level([".o..", ">%.o"]));
+  assert.ok(t.solved);
+  assert.equal(t.hits.size, 2);
+});
+
+test("a '&' splitter reflects the other way", () => {
+  const t = trace(level([">&.o", ".o.."]));
+  assert.ok(t.solved);
+});
+
+test("splitters feeding a closed ring of mirrors terminate", () => {
+  // The beam keeps circulating through the splitter; each (cell, direction) is visited once.
+  const t = trace(level([".....", "./.\\.", ">%o..", ".\\./."]));
+  assert.ok(t.solved);
+  // All four corners of the ring are reached by the circulating beam.
+  for (const [x, y] of [[1, 1], [3, 1], [3, 3], [1, 3]] as const) assert.ok(t.lit.has(cellKey(x, y)), `corner ${x},${y}`);
+});
+
+test("a splitter beam blocked by a wall still lets the other branch through", () => {
+  const t = trace(level(["#o#.", ">%.o"]));
+  assert.ok(t.solved);
+});

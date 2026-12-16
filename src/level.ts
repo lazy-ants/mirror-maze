@@ -86,7 +86,7 @@ export function cellAt(level: Pick<Level, "grid" | "width" | "height">, x: numbe
 }
 
 /** Every character a level file may contain. */
-export const ALLOWED_CELLS = "#.><^vo/\\";
+export const ALLOWED_CELLS = "#.><^vo/\\%&";
 
 export function parseLevel(text: string): Level {
   const { header, grid } = splitSource(text);
