@@ -13,11 +13,31 @@ export class Game {
   readonly level: Level;
   private readonly placedMap = new Map<string, Mirror>();
   private cached: Trace | undefined;
+  /** Board cursor used by the keyboard UI. */
+  cursor: { x: number; y: number };
   private readonly undoStack: Change[] = [];
   private redoStack: Change[] = [];
 
   constructor(level: Level) {
     this.level = level;
+    this.cursor = firstFreeCell(level);
+  }
+
+  moveCursor(dx: number, dy: number): void {
+    this.cursor = {
+      x: Math.min(this.level.width - 1, Math.max(0, this.cursor.x + dx)),
+      y: Math.min(this.level.height - 1, Math.max(0, this.cursor.y + dy)),
+    };
+  }
+
+  /** Places `mirror` under the cursor, or takes it away again if the same kind is already there. */
+  toggleAtCursor(mirror: Mirror): boolean {
+    const { x, y } = this.cursor;
+    return this.mirrorAt(x, y) === mirror ? this.remove(x, y) : this.place(x, y, mirror);
+  }
+
+  removeAtCursor(): boolean {
+    return this.remove(this.cursor.x, this.cursor.y);
   }
 
   get placed(): ReadonlyMap<string, Mirror> {
@@ -120,4 +140,12 @@ export class Game {
   get solved(): boolean {
     return this.trace().solved;
   }
+}
+
+/** First empty floor cell in reading order: a sensible place to start the cursor. */
+function firstFreeCell(level: Level): { x: number; y: number } {
+  for (let y = 0; y < level.height; y++) {
+    for (let x = 0; x < level.width; x++) if (cellAt(level, x, y) === ".") return { x, y };
+  }
+  return { x: level.emitter.x, y: level.emitter.y };
 }

@@ -122,3 +122,34 @@ test("reset clears mirrors and history", () => {
   assert.equal(g.moves, 0);
   assert.ok(!g.canRedo && !g.canUndo);
 });
+
+test("the cursor starts on the first empty cell and stays inside the board", () => {
+  const g = new Game(level(board));
+  assert.deepEqual(g.cursor, { x: 0, y: 0 });
+  g.moveCursor(-1, -1);
+  assert.deepEqual(g.cursor, { x: 0, y: 0 });
+  g.moveCursor(1, 0);
+  g.moveCursor(0, 1);
+  assert.deepEqual(g.cursor, { x: 1, y: 1 });
+  g.moveCursor(10, 10);
+  assert.deepEqual(g.cursor, { x: 2, y: 2 });
+});
+
+test("toggleAtCursor places, replaces and removes", () => {
+  const g = new Game(level(board));
+  g.cursor = { x: 1, y: 1 };
+  assert.ok(g.toggleAtCursor("/"));
+  assert.equal(g.mirrorAt(1, 1), "/");
+  assert.ok(g.toggleAtCursor("\\"));
+  assert.equal(g.mirrorAt(1, 1), "\\");
+  assert.ok(g.toggleAtCursor("\\"));
+  assert.equal(g.mirrorAt(1, 1), undefined);
+});
+
+test("removeAtCursor only reacts to placed mirrors", () => {
+  const g = new Game(level(board));
+  g.cursor = { x: 1, y: 1 };
+  assert.ok(!g.removeAtCursor());
+  g.place(1, 1, "/");
+  assert.ok(g.removeAtCursor());
+});
