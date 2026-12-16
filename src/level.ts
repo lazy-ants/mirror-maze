@@ -1,4 +1,4 @@
-import type { Mirror } from "./direction.js";
+import { dirFromEmitter, type Dir, type Mirror } from "./direction.js";
 
 export class LevelError extends Error {
   constructor(message: string) {
@@ -57,4 +57,49 @@ export function parseHeader(lines: string[]): Header {
     }
   }
   return header;
+}
+
+export interface Target {
+  x: number;
+  y: number;
+}
+
+export interface Emitter {
+  x: number;
+  y: number;
+  dir: Dir;
+}
+
+export interface Level extends Header {
+  width: number;
+  height: number;
+  /** Raw rows exactly as written in the file. */
+  grid: string[];
+  emitter: Emitter;
+  targets: Target[];
+}
+
+/** Character at (x, y), or '#' outside the grid so the beam can never leave the board. */
+export function cellAt(level: Pick<Level, "grid" | "width" | "height">, x: number, y: number): string {
+  if (x < 0 || y < 0 || x >= level.width || y >= level.height) return "#";
+  return level.grid[y]![x]!;
+}
+
+export function parseLevel(text: string): Level {
+  const { header, grid } = splitSource(text);
+  const meta = parseHeader(header);
+  if (grid.length === 0) throw new LevelError("level has no grid");
+
+  let emitter: Emitter | undefined;
+  const targets: Target[] = [];
+  grid.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const dir = dirFromEmitter(ch);
+      if (dir !== undefined && emitter === undefined) emitter = { x, y, dir };
+      if (ch === "o") targets.push({ x, y });
+    });
+  });
+  if (emitter === undefined) throw new LevelError("level has no emitter (one of > < ^ v)");
+
+  return { ...meta, width: grid[0]!.length, height: grid.length, grid, emitter, targets };
 }
