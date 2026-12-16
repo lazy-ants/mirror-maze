@@ -1,0 +1,12 @@
+name: Crossfire
+hint: Two splitters feed the diamond, but only if the beam gets round to the second one.
+slash: 1
+backslash: 1
+---
+###########
+#>....&...#
+#.........#
+#.....O...#
+#.........#
+#.....&...#
+###########
