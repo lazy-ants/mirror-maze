@@ -5,6 +5,11 @@ Bend the light until **every target glows**, using as few mirrors as you can.
 
 15 hand-checked levels, no runtime dependencies, one `npm install` away.
 
+<p align="center">
+  <img src="docs/screenshot-start.svg" alt="Level 5: place mirrors to guide the beam" width="48%">
+  <img src="docs/screenshot-solved.svg" alt="Level 11 solved in two mirrors" width="48%">
+</p>
+
 ```
 MIRROR MAZE  ·  level 11/15  ·  Heavy Duty
 
