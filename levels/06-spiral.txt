@@ -1,0 +1,12 @@
+name: Spiral
+hint: Walk the beam around the outside, then in.
+slash: 1
+backslash: 2
+---
+#########
+#>......#
+#.#####.#
+#.#...#.#
+#.#.o.#.#
+#.......#
+#########
