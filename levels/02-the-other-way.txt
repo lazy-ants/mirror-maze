@@ -1,0 +1,10 @@
+name: The Other Way
+hint: Backslash mirrors turn the beam the other way. Press \ to place one.
+backslash: 1
+---
+#########
+#>......#
+#.......#
+#.......#
+#.....o.#
+#########
