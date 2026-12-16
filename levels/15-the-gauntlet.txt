@@ -1,0 +1,12 @@
+name: The Gauntlet
+hint: Six mirrors. Work backwards from the diamond.
+slash: 2
+backslash: 4
+---
+#############
+#...#.......#
+#>...o..#...#
+#....#......#
+#...#....%..#
+#.......%..O#
+#############
