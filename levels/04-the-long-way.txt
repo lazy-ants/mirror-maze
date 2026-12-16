@@ -1,0 +1,10 @@
+name: The Long Way
+hint: A turn can point in any direction. Mix both kinds.
+slash: 1
+backslash: 2
+---
+#########
+#>..#..o#
+#...#...#
+#.......#
+#########
