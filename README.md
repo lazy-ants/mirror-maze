@@ -97,4 +97,4 @@ The code is split so that the game can be tested without a terminal:
 
 ## License
 
-MIT, Lazy Ants Agency.
+MIT, Lazy Ants.

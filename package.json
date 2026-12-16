@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "A terminal laser puzzle: bend the beam with mirrors until every target lights up",
   "license": "MIT",
-  "author": "Lazy Ants Agency",
+  "author": "Lazy Ants",
   "type": "module",
   "engines": {
     "node": ">=20"
