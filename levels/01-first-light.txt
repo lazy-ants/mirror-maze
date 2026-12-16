@@ -1,0 +1,10 @@
+name: First Light
+hint: A mirror bends the beam by 90 degrees. Press / to place one.
+slash: 1
+---
+#########
+#.....o.#
+#.......#
+#.......#
+#>......#
+#########
