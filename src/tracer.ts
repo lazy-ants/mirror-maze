@@ -1,4 +1,4 @@
-import { dirFromEmitter, move, reflect, type Dir, type Mirror } from "./direction.js";
+import { dirFromEmitter, isHorizontal, move, reflect, type Dir, type Mirror } from "./direction.js";
 import { cellAt, type Level } from "./level.js";
 
 /** Mirrors placed by the player, keyed by `"x,y"`. */
@@ -6,7 +6,15 @@ export type Placed = ReadonlyMap<string, Mirror>;
 
 export const cellKey = (x: number, y: number): string => `${x},${y}`;
 
+/** Bit flags in `Trace.lit`: how light passes through a cell. */
+export const LIT_HORIZONTAL = 1;
+export const LIT_VERTICAL = 2;
+/** Light touches the cell's contents (mirror, target) rather than just crossing open floor. */
+export const LIT_NODE = 4;
+
 export interface Trace {
+  /** Cell key -> OR of the LIT_* flags for every cell the beam entered. */
+  lit: Map<string, number>;
   /** Target cell key -> directions the beam was travelling when it arrived. */
   hits: Map<string, Set<Dir>>;
   /** True when every target is lit. */
@@ -25,6 +33,10 @@ interface Beam {
  */
 export function trace(level: Level, placed: Placed = new Map()): Trace {
   const hits = new Map<string, Set<Dir>>();
+  const lit = new Map<string, number>();
+  const light = (x: number, y: number, flag: number): void => {
+    lit.set(cellKey(x, y), (lit.get(cellKey(x, y)) ?? 0) | flag);
+  };
   const seen = new Set<number>();
   const queue: Beam[] = [{ ...level.emitter }];
 
@@ -39,14 +51,20 @@ export function trace(level: Level, placed: Placed = new Map()): Trace {
       const ch = placed.get(cellKey(x, y)) ?? cellAt(level, x, y);
       if (ch === "#" || dirFromEmitter(ch) !== undefined) break;
       if (ch === "o") {
+        light(x, y, LIT_NODE);
         const k = cellKey(x, y);
         if (!hits.has(k)) hits.set(k, new Set());
         hits.get(k)!.add(dir);
         break;
       }
-      if (ch === "/" || ch === "\\") dir = reflect(dir, ch);
+      if (ch === "/" || ch === "\\") {
+        light(x, y, LIT_NODE);
+        dir = reflect(dir, ch);
+      } else {
+        light(x, y, isHorizontal(dir) ? LIT_HORIZONTAL : LIT_VERTICAL);
+      }
     }
   }
 
-  return { hits, solved: level.targets.every((t) => hits.has(cellKey(t.x, t.y))) };
+  return { hits, lit, solved: level.targets.every((t) => hits.has(cellKey(t.x, t.y))) };
 }

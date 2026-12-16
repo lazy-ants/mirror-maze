@@ -63,3 +63,24 @@ test("a beam may cross its own path; both passes use different directions", () =
   assert.ok(t.solved);
   assert.deepEqual([...t.hits.get(cellKey(1, 2))!], [SOUTH]);
 });
+
+import { LIT_HORIZONTAL, LIT_NODE, LIT_VERTICAL } from "../src/tracer.js";
+
+test("lit records the axis the beam used on open floor", () => {
+  const t = trace(level([".o.", ">/."]));
+  assert.equal(t.lit.get(cellKey(1, 0)), LIT_NODE);
+  assert.equal(t.lit.get(cellKey(1, 1)), LIT_NODE);
+  assert.equal(t.lit.has(cellKey(2, 1)), false);
+});
+
+test("lit marks horizontal and vertical passes and combines crossings", () => {
+  const t = trace(level(["./.\\.", ">../.", ".o..."]));
+  assert.equal(t.lit.get(cellKey(2, 1)), LIT_HORIZONTAL);
+  assert.equal(t.lit.get(cellKey(1, 1)), LIT_HORIZONTAL | LIT_VERTICAL);
+  assert.equal(t.lit.get(cellKey(3, 1)), LIT_NODE);
+});
+
+test("cells the beam never reaches are not lit", () => {
+  const t = trace(level([">.#o", "...."]));
+  assert.deepEqual([...t.lit.keys()], [cellKey(1, 0)]);
+});
