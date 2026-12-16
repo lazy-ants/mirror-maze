@@ -1,0 +1,12 @@
+name: Two Ways
+hint: Each branch of the splitter needs its own mirror.
+slash: 1
+backslash: 1
+---
+###########
+#........o#
+#.........#
+#>..&.....#
+#.........#
+#........o#
+###########
