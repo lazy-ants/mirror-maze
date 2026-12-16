@@ -1,0 +1,12 @@
+name: Pincer
+hint: Walls leave the diamond open from the west and from the south.
+slash: 1
+backslash: 1
+---
+###########
+#.........#
+#.....#...#
+#>.&..O#..#
+#.........#
+#.........#
+###########
