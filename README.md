@@ -6,6 +6,12 @@ Bend the light until **every target glows**, using as few mirrors as you can.
 15 hand-checked levels, no runtime dependencies, one `npm install` away.
 
 <p align="center">
+  <img src="docs/demo.gif" alt="Placing mirrors to bend the beam on levels 4, 14 and 15" width="85%">
+</p>
+
+<p align="center"><em>Demo: the built-in solver placing mirrors on levels 4, 14 and 15.</em></p>
+
+<p align="center">
   <img src="docs/screenshot-start.svg" alt="Level 5: place mirrors to guide the beam" width="48%">
   <img src="docs/screenshot-solved.svg" alt="Level 11 solved in two mirrors" width="48%">
 </p>
