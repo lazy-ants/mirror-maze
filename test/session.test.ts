@@ -172,3 +172,49 @@ test("the bundled campaign can be started at its last level", () => {
   const s = new Session(levels, emptyProgress(), { start: levels.length - 1 });
   assert.equal(s.current.id, levels[levels.length - 1]!.id);
 });
+
+test("l opens the level list on the current level; esc returns without changing level", () => {
+  const s = session({ start: 1 });
+  s.handle({ type: "levels" });
+  assert.equal(s.mode, "select");
+  assert.equal(s.selected, 1);
+  s.handle({ type: "back" });
+  assert.equal(s.mode, "play");
+  assert.equal(s.index, 1);
+});
+
+test("the list moves with the arrows, stays in range and starts the chosen level", () => {
+  const s = session();
+  s.handle({ type: "levels" });
+  s.handle({ type: "move", dx: 0, dy: -1 });
+  assert.equal(s.selected, 0);
+  s.handle({ type: "move", dx: 0, dy: 5 });
+  assert.equal(s.selected, 1);
+  s.handle({ type: "move", dx: -1, dy: 0 });
+  assert.equal(s.selected, 0, "left/right also step through the list");
+  s.handle({ type: "move", dx: 0, dy: 1 });
+  s.handle({ type: "confirm" });
+  assert.equal(s.mode, "play");
+  assert.equal(s.index, 1);
+  assert.equal(s.game.level.name, "B");
+});
+
+test("placement keys do nothing in the list, and q still quits", () => {
+  const s = session();
+  s.handle({ type: "levels" });
+  at(s, 3, 2);
+  s.handle({ type: "place", mirror: "/" });
+  assert.equal(s.game.mirrorsUsed, 0);
+  assert.equal(s.handle({ type: "quit" }), "quit");
+});
+
+test("the list shows solved levels with their best result", () => {
+  const s = session();
+  at(s, 5, 3);
+  s.handle({ type: "place", mirror: "/" });
+  s.handle({ type: "levels" });
+  const text = s.screen(plain);
+  assert.match(text, /1\/2 solved/);
+  assert.match(text, /▸ 1  ★  A  best 1 \/ par 1/);
+  assert.match(text, /  2  ☆  B$/m);
+});

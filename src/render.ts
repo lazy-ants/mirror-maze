@@ -1,5 +1,7 @@
 import { ARROWS, MIRRORS, dirFromEmitter } from "./direction.js";
 import type { Game } from "./game.js";
+import type { LoadedLevel } from "./levels.js";
+import type { Progress } from "./storage.js";
 import { cellAt } from "./level.js";
 import type { Style, Theme } from "./theme.js";
 import { LIT_HORIZONTAL, LIT_NODE, LIT_VERTICAL, cellKey, type Trace } from "./tracer.js";
@@ -103,5 +105,34 @@ export function renderGame(game: Game, theme: Theme, info: ScreenInfo): string {
   }
   if (info.message !== undefined && info.message !== "") lines.push(theme.paint("warn", `  ${info.message}`));
   lines.push("", theme.paint("dim", `  ${CONTROLS}`));
+  return lines.join("\n");
+}
+
+export const SELECT_CONTROLS = "up/down choose   enter play   esc back   q quit";
+
+/** The level list: a marker for the highlighted row and the best result for solved levels. */
+export function renderSelect(
+  levels: readonly LoadedLevel[],
+  progress: Progress,
+  selected: number,
+  theme: Theme,
+  parFor: (level: LoadedLevel) => number | null,
+): string {
+  const solvedCount = levels.filter((l) => progress.solved[l.id] !== undefined).length;
+  const width = String(levels.length).length;
+  const lines = [
+    `${theme.paint("title", "MIRROR MAZE")}${theme.paint("dim", `  ·  ${solvedCount}/${levels.length} solved`)}`,
+    "",
+  ];
+  levels.forEach((l, i) => {
+    const best = progress.solved[l.id]?.mirrors;
+    const par = parFor(l);
+    const mark = best === undefined ? "☆" : best <= (par ?? best) ? theme.paint("good", "★") : theme.paint("hit", "✓");
+    const detail =
+      best === undefined ? "" : theme.paint("dim", `  best ${best}${par === null ? "" : ` / par ${par}`}`);
+    const row = `${selected === i ? "▸" : " "} ${String(i + 1).padStart(width)}  ${mark}  ${l.level.name}${detail}`;
+    lines.push(selected === i ? theme.paint("cursor", row) : row);
+  });
+  lines.push("", theme.paint("dim", `  ${SELECT_CONTROLS}`));
   return lines.join("\n");
 }

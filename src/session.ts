@@ -3,7 +3,7 @@ import { hint } from "./hint.js";
 import { cellAt } from "./level.js";
 import type { Action } from "./input.js";
 import { parOf, type LoadedLevel } from "./levels.js";
-import { renderGame } from "./render.js";
+import { renderGame, renderSelect } from "./render.js";
 import { recordSolved, type Progress } from "./storage.js";
 import type { Theme } from "./theme.js";
 
@@ -17,6 +17,7 @@ export interface SessionOptions {
 }
 
 export type Outcome = "continue" | "quit";
+export type Mode = "play" | "select";
 
 /** The state machine behind the terminal UI: no I/O, so it can be driven from tests. */
 export class Session {
@@ -25,6 +26,9 @@ export class Session {
   index: number;
   game: Game;
   message = "";
+  mode: Mode = "play";
+  /** Highlighted row in the level list. */
+  selected = 0;
   private recorded = false;
   private readonly onProgress: (progress: Progress) => void;
   private readonly parFor: (level: LoadedLevel) => number | null;
@@ -56,6 +60,7 @@ export class Session {
 
   handle(action: Action): Outcome {
     this.message = "";
+    if (this.mode === "select") return this.handleSelect(action);
     switch (action.type) {
       case "quit":
         return "quit";
@@ -89,6 +94,10 @@ export class Session {
         if (this.index > 0) this.load(this.index - 1);
         else this.message = "This is the first level.";
         break;
+      case "levels":
+        this.mode = "select";
+        this.selected = this.index;
+        break;
       default:
         break;
     }
@@ -96,7 +105,32 @@ export class Session {
     return "continue";
   }
 
+  private handleSelect(action: Action): Outcome {
+    const last = this.levels.length - 1;
+    switch (action.type) {
+      case "quit":
+        return "quit";
+      case "move":
+        this.selected = Math.min(last, Math.max(0, this.selected + (action.dy !== 0 ? action.dy : action.dx)));
+        break;
+      case "confirm":
+        this.load(this.selected);
+        this.mode = "play";
+        break;
+      case "back":
+      case "levels":
+        this.mode = "play";
+        break;
+      default:
+        break;
+    }
+    return "continue";
+  }
+
   screen(theme: Theme): string {
+    if (this.mode === "select") {
+      return renderSelect(this.levels, this.progress, this.selected, theme, (l) => this.parFor(l));
+    }
     const par = this.parFor(this.current);
     return renderGame(this.game, theme, {
       index: this.index,
