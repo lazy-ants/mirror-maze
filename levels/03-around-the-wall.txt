@@ -1,0 +1,10 @@
+name: Around the Wall
+hint: Go down, then across.
+backslash: 2
+---
+#########
+#>...#..#
+#....#..#
+#....#..#
+#......o#
+#########
