@@ -56,3 +56,25 @@ test("a wrong mirror already placed can make the level unsolvable from there", (
 test("the solver reports how many positions it examined", () => {
   assert.ok(solve(level([">..o"])).nodes >= 1);
 });
+
+test("a node budget stops the search and says the answer is unknown", () => {
+  const walled = level([">....", ".....", "..###", "..#o#"], { slash: 2, backslash: 2 });
+  const limited = solve(walled, new Map(), { maxNodes: 50 });
+  assert.equal(limited.solution, null);
+  assert.equal(limited.complete, false);
+  assert.ok(limited.nodes <= 50);
+});
+
+test("an exhaustive search of an unsolvable level is reported as complete", () => {
+  const walled = level([">....", ".....", "..###", "..#o#"], { slash: 2, backslash: 1 });
+  const full = solve(walled);
+  assert.equal(full.solution, null);
+  assert.equal(full.complete, true);
+});
+
+test("a budget that is large enough does not change the answer", () => {
+  const lvl = level([".o.", ">..", "..."], { slash: 1, backslash: 1 });
+  const r = solve(lvl, new Map(), { maxNodes: 1000 });
+  assert.equal(r.complete, true);
+  assert.equal(r.solution?.length, 1);
+});

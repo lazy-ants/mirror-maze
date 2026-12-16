@@ -13,6 +13,16 @@ export interface SolveResult {
   solution: Move[] | null;
   /** Number of board positions examined. */
   nodes: number;
+  /**
+   * False when the search hit `maxNodes` and gave up: a null solution then means "unknown",
+   * not "impossible".
+   */
+  complete: boolean;
+}
+
+export interface SolveOptions {
+  /** Stop after examining this many positions. Unlimited by default. */
+  maxNodes?: number;
 }
 
 /**
@@ -22,14 +32,23 @@ export interface SolveResult {
  * currently lit. Iterative deepening (0, 1, 2, ... mirrors) returns a minimal solution.
  * Mirrors already in `initial` are kept as they are and count against the inventory.
  */
-export function solve(level: Level, initial: Placed = new Map()): SolveResult {
+export function solve(
+  level: Level,
+  initial: Placed = new Map(),
+  { maxNodes = Infinity }: SolveOptions = {},
+): SolveResult {
   const placed = new Map(initial);
   const left: Record<Mirror, number> = { ...level.inventory };
   for (const m of placed.values()) left[m]--;
   const path: Move[] = [];
   let nodes = 0;
+  let aborted = false;
 
   const search = (depth: number): boolean => {
+    if (nodes >= maxNodes) {
+      aborted = true;
+      return false;
+    }
     nodes++;
     const t = trace(level, placed);
     if (t.solved) return true;
@@ -52,6 +71,7 @@ export function solve(level: Level, initial: Placed = new Map()): SolveResult {
         path.pop();
         left[mirror]++;
         placed.delete(key);
+        if (aborted) return false;
       }
     }
     return false;
@@ -59,7 +79,8 @@ export function solve(level: Level, initial: Placed = new Map()): SolveResult {
 
   const maxDepth = left["/"] + left["\\"];
   for (let limit = 0; limit <= maxDepth; limit++) {
-    if (search(limit)) return { solution: [...path], nodes };
+    if (search(limit)) return { solution: [...path], nodes, complete: true };
+    if (aborted) break;
   }
-  return { solution: null, nodes };
+  return { solution: null, nodes, complete: !aborted };
 }
