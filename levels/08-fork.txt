@@ -1,0 +1,11 @@
+name: Fork
+hint: The % splitter lets light through and bends a copy. Light both targets.
+slash: 1
+---
+###########
+#........o#
+#.........#
+#>..%....o#
+#.........#
+#.........#
+###########
