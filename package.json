@@ -1,0 +1,19 @@
+{
+  "name": "mirror-maze",
+  "version": "0.1.0",
+  "description": "A terminal laser puzzle: bend the beam with mirrors until every target lights up",
+  "license": "MIT",
+  "author": "Lazy Ants Agency",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
