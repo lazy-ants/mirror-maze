@@ -1,0 +1,12 @@
+name: Zigzag Vault
+hint: Five turns, and one of them is a tight U-turn near the entrance.
+slash: 4
+backslash: 1
+---
+#############
+#...#......o#
+#....%......#
+#>..#....%..#
+#...........#
+#....\...O..#
+#############
