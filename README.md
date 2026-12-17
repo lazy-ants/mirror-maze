@@ -54,7 +54,7 @@ npm start -- --check my.txt # is it solvable, and what is its par?
 ```
 
 Your progress is saved to `$MIRROR_MAZE_SAVE`, otherwise `$XDG_DATA_HOME/mirror-maze/progress.json`,
-otherwise `~/.local/share/mirror-maze/progress.json`. Set `NO_COLOR=1` for a monochrome board.
+otherwise `~/.local/share/mirror-maze/progress.json`. A damaged save is kept as `progress.json.corrupt` instead of being overwritten. Set `NO_COLOR=1` for a monochrome board.
 
 ## Rules
 

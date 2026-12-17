@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -37,6 +37,34 @@ export function loadProgress(path: string): Progress {
     }
   }
   return progress;
+}
+
+/** True for a file that exists and can be read, but is not a save this version understands. */
+function isUnreadableSave(path: string): boolean {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    return false;
+  }
+  try {
+    const raw = JSON.parse(text) as { version?: unknown; solved?: unknown } | null;
+    return raw?.version !== 1 || typeof raw.solved !== "object" || raw.solved === null;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Renames a damaged (or newer) save before the game can write over it. Earlier backups are kept.
+ * Returns the new name, or undefined when there was nothing to move. Throws if the move fails.
+ */
+export function setAsideUnreadableSave(path: string): string | undefined {
+  if (!isUnreadableSave(path)) return undefined;
+  let backup = `${path}.corrupt`;
+  for (let n = 1; existsSync(backup); n++) backup = `${path}.corrupt.${n}`;
+  renameSync(path, backup);
+  return backup;
 }
 
 /** Writes via a temporary file so a crash never leaves half a save behind. */

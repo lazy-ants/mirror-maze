@@ -4,7 +4,7 @@ import { trace } from "./tracer.js";
 import { loadLevelFile, loadLevels, parOf, type LoadedLevel } from "./levels.js";
 import { Session } from "./session.js";
 import { solve } from "./solver.js";
-import { loadProgress, progressPath, saveProgress, type Progress } from "./storage.js";
+import { loadProgress, progressPath, saveProgress, setAsideUnreadableSave, type Progress } from "./storage.js";
 import { detectColor, makeTheme } from "./theme.js";
 import { runUi, type TerminalInput, type TerminalOutput } from "./ui.js";
 
@@ -168,6 +168,13 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
 
     if (!io.isTTY) throw new UsageError("an interactive terminal is required (try --list or --help)");
     const start = args.level === undefined ? 0 : (pick(levels, args.level), args.level - 1);
+    try {
+      const backup = setAsideUnreadableSave(savePath);
+      if (backup !== undefined) io.stderr.write(`mirror-maze: unreadable save kept as ${backup}, starting fresh\n`);
+    } catch (err) {
+      io.stderr.write(`mirror-maze: cannot move the unreadable save ${savePath}: ${(err as Error).message}\n`);
+      return 1;
+    }
     const session = new Session(levels, progress, {
       start,
       onProgress: (p) => {

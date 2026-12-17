@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { emptyProgress, loadProgress, progressPath, recordSolved, saveProgress } from "../src/storage.js";
+import { emptyProgress, loadProgress, progressPath, recordSolved, saveProgress, setAsideUnreadableSave } from "../src/storage.js";
 
 const tmp = (): string => mkdtempSync(join(tmpdir(), "mirror-maze-"));
 
@@ -57,4 +57,24 @@ test("recordSolved keeps the best result and does not mutate its input", () => {
   const better = recordSolved(first, "l1", 2);
   assert.equal(better.solved.l1?.mirrors, 2);
   assert.equal(first.solved.l1?.mirrors, 4);
+});
+
+test("a damaged or newer save is moved aside, never over an earlier backup", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "mm-aside-")), "progress.json");
+  const contents = ["{not json", JSON.stringify({ version: 2, solved: {} }), "null"];
+  const backups = [`${path}.corrupt`, `${path}.corrupt.1`, `${path}.corrupt.2`];
+  contents.forEach((content, i) => {
+    writeFileSync(path, content);
+    assert.equal(setAsideUnreadableSave(path), backups[i]);
+    saveProgress(path, emptyProgress());
+  });
+  backups.forEach((backup, i) => assert.equal(readFileSync(backup, "utf8"), contents[i]));
+});
+
+test("a good or missing save stays where it is", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "mm-keep-")), "progress.json");
+  assert.equal(setAsideUnreadableSave(path), undefined);
+  saveProgress(path, recordSolved(emptyProgress(), "a", 2));
+  assert.equal(setAsideUnreadableSave(path), undefined);
+  assert.deepEqual(loadProgress(path).solved, { a: { mirrors: 2 } });
 });
