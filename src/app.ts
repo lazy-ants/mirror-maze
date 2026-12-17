@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { LevelError } from "./level.js";
-import { loadLevels, parOf, type LoadedLevel } from "./levels.js";
+import { loadLevelFile, loadLevels, parOf, type LoadedLevel } from "./levels.js";
 import { Session } from "./session.js";
 import { solve } from "./solver.js";
 import { loadProgress, progressPath, saveProgress, type Progress } from "./storage.js";
@@ -13,6 +13,7 @@ Usage: mirror-maze [options]
 
 Options:
   -l, --level <n>   start on level n
+  -f, --file <path> play your own level file
       --list        list the levels and your progress
       --solve <n>   print a solution for level n (spoiler!)
   -h, --help        show this help
@@ -38,6 +39,7 @@ interface Args {
   list: boolean;
   level?: number;
   solve?: number;
+  file?: string;
 }
 
 class UsageError extends Error {}
@@ -71,6 +73,13 @@ export function parseArgs(argv: readonly string[]): Args {
       case "--solve":
         args.solve = levelNumber(flag, inline ?? argv[++i]);
         break;
+      case "-f":
+      case "--file": {
+        const path = inline ?? argv[++i];
+        if (!path) throw new UsageError(`${flag} needs a path`);
+        args.file = path;
+        break;
+      }
       default:
         throw new UsageError(`unknown option: ${arg}`);
     }
@@ -115,7 +124,10 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     if (args.help) return io.stdout.write(HELP), 0;
     if (args.version) return io.stdout.write(`${packageVersion()}\n`), 0;
 
-    const levels = (io.levels ?? loadLevels)();
+    if (args.file !== undefined && (args.list || args.level !== undefined || args.solve !== undefined)) {
+      throw new UsageError("--file cannot be combined with --list, --level or --solve");
+    }
+    const levels = args.file === undefined ? (io.levels ?? loadLevels)() : [loadLevelFile(args.file)];
     const savePath = progressPath(io.env);
     const progress = loadProgress(savePath);
 

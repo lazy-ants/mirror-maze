@@ -49,6 +49,7 @@ Useful options:
 npm start -- --level 8     # jump to a level
 npm start -- --list        # levels, par and your best results
 npm start -- --solve 3     # print a solution (spoiler!)
+npm start -- --file my.txt # play your own level
 ```
 
 Your progress is saved to `$MIRROR_MAZE_SAVE`, otherwise `$XDG_DATA_HOME/mirror-maze/progress.json`,
@@ -98,7 +99,8 @@ The code is split so that the game can be tested without a terminal:
 - `src/game.ts` holds the player's mirrors with undo/redo.
 - `src/solver.ts` is an iterative-deepening search that powers par values, hints and `--solve`.
 - `src/session.ts` is the game's state machine; `src/ui.ts` is the thin raw-mode terminal loop.
-- `levels/*.txt` are the levels (format and how to add one: [docs/levels.md](docs/levels.md)). A test checks that each one parses, is not solved at the start,
+- `levels/*.txt` are the levels (format and how to add one: [docs/levels.md](docs/levels.md)).
+  Try your own with `--file`; it refuses a level without a solution. A test checks that each one parses, is not solved at the start,
   and has a solution the solver can find.
 
 ## License

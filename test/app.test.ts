@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { HELP, main, parseArgs, type Io } from "../src/app.js";
 import { LevelError, parseLevel } from "../src/level.js";
+import { loadLevelFile } from "../src/levels.js";
 import type { TerminalInput } from "../src/ui.js";
 
 const campaign = () => [
@@ -134,4 +135,53 @@ test("an unwritable save location does not crash the game", async () => {
   t.stdin.write("\x1b[B".repeat(2) + "\x1b[C".repeat(4) + "/");
   t.stdin.write("q");
   assert.equal(await run, 0);
+});
+
+function levelFile(text: string): string {
+  const path = join(mkdtempSync(join(tmpdir(), "mm-level-")), "my.txt");
+  writeFileSync(path, text);
+  return path;
+}
+
+const OWN = "name: Own\nslash: 1\n---\n#######\n#....o#\n#.....#\n#>....#\n#######";
+
+test("--file keys progress by the board, not by name or file", () => {
+  const a = loadLevelFile(levelFile(OWN));
+  const renamed = loadLevelFile(levelFile(OWN.replace("Own", "Other")));
+  const changed = loadLevelFile(levelFile(OWN.replace("slash: 1", "slash: 2")));
+  assert.match(a.id, /^file:[0-9a-f]{16}$/);
+  assert.equal(renamed.id, a.id);
+  assert.notEqual(changed.id, a.id);
+});
+
+test("--file refuses unsolvable, broken and missing levels", async () => {
+  const cases: [string, RegExp][] = [
+    [levelFile(OWN.replace("slash: 1", "slash: 0")), /has no solution/],
+    [levelFile("nonsense"), /missing '---'/],
+    [join(tmpdir(), "mm-no-such-level.txt"), /cannot read/],
+  ];
+  for (const [path, message] of cases) {
+    const t = setup();
+    assert.equal(await main(["--file", path], t.io), 1);
+    assert.match(t.err(), message);
+  }
+});
+
+test("--file says when the search gave up instead of calling the level impossible", () => {
+  assert.throws(() => loadLevelFile(levelFile(OWN), 1), /within the search limit/);
+});
+
+test("--file cannot be combined with other modes and needs a path", async () => {
+  for (const extra of [["--list"], ["--level", "1"], ["--solve", "1"]]) {
+    const t = setup();
+    assert.equal(await main(["--file", levelFile(OWN), ...extra], t.io), 2);
+    assert.match(t.err(), /cannot be combined/);
+  }
+  assert.throws(() => parseArgs(["--file"]), /needs a path/);
+});
+
+test("--file with a good level gets as far as needing a terminal", async () => {
+  const t = setup();
+  assert.equal(await main(["--file", levelFile(OWN)], t.io), 2);
+  assert.match(t.err(), /interactive terminal/);
 });
