@@ -132,7 +132,8 @@ function checkLevel(path: string): { report: string; ok: boolean } {
   if (trace(level, new Map()).solved) {
     return { report: `${level.name}: already solved before any mirror is placed\n`, ok: false };
   }
-  const par = parOf(level)!;
+  // Same node limit as loadLevelFile, so a level it accepted always has a par here.
+  const par = solve(level, new Map(), { maxNodes: 2_000_000 }).solution!.length;
   const given = level.inventory["/"] + level.inventory["\\"];
   const spare = given - par;
   const note = spare > 0 ? `, ${spare} more than needed` : "";
