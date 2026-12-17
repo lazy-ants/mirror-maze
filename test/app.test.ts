@@ -185,3 +185,31 @@ test("--file with a good level gets as far as needing a terminal", async () => {
   assert.equal(await main(["--file", levelFile(OWN)], t.io), 2);
   assert.match(t.err(), /interactive terminal/);
 });
+
+test("--check reports par and spare mirrors", async () => {
+  const exact = setup();
+  assert.equal(await main(["--check", levelFile(OWN)], exact.io), 0);
+  assert.equal(exact.out(), "Own: solvable, par 1, 1 mirror(s) handed out\n");
+
+  const spare = setup();
+  assert.equal(await main(["--check", levelFile(OWN.replace("slash: 1", "slash: 3"))], spare.io), 0);
+  assert.equal(spare.out(), "Own: solvable, par 1, 3 mirror(s) handed out, 2 more than needed\n");
+});
+
+test("--check exits 1 for unsolvable and already solved levels", async () => {
+  const none = setup();
+  assert.equal(await main(["--check", levelFile(OWN.replace("slash: 1", "slash: 0"))], none.io), 1);
+  assert.match(none.err(), /has no solution/);
+
+  const done = setup();
+  assert.equal(await main(["--check", levelFile("name: Free\n---\n#####\n#>.o#\n#####")], done.io), 1);
+  assert.match(done.out(), /already solved/);
+});
+
+test("--check cannot be combined with other modes and needs a path", async () => {
+  for (const extra of [["--list"], ["--file", "x"], ["--level", "1"], ["--solve", "1"]]) {
+    const t = setup();
+    assert.equal(await main(["--check", levelFile(OWN), ...extra], t.io), 2);
+  }
+  assert.throws(() => parseArgs(["--check"]), /needs a path/);
+});

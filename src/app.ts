@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { LevelError } from "./level.js";
+import { trace } from "./tracer.js";
 import { loadLevelFile, loadLevels, parOf, type LoadedLevel } from "./levels.js";
 import { Session } from "./session.js";
 import { solve } from "./solver.js";
@@ -14,6 +15,7 @@ Usage: mirror-maze [options]
 Options:
   -l, --level <n>   start on level n
   -f, --file <path> play your own level file
+      --check <path> check your own level: solvable, par, spare mirrors
       --list        list the levels and your progress
       --solve <n>   print a solution for level n (spoiler!)
   -h, --help        show this help
@@ -40,6 +42,7 @@ interface Args {
   level?: number;
   solve?: number;
   file?: string;
+  check?: string;
 }
 
 class UsageError extends Error {}
@@ -80,6 +83,12 @@ export function parseArgs(argv: readonly string[]): Args {
         args.file = path;
         break;
       }
+      case "--check": {
+        const path = inline ?? argv[++i];
+        if (!path) throw new UsageError(`${flag} needs a path`);
+        args.check = path;
+        break;
+      }
       default:
         throw new UsageError(`unknown option: ${arg}`);
     }
@@ -117,6 +126,19 @@ function describeSolution(level: LoadedLevel["level"]): string {
   return solution.map((m) => `${m.mirror} at column ${m.x + 1}, row ${m.y + 1}`).join("\n");
 }
 
+/** The authoring report for a level file, and whether the level is fit to play. */
+function checkLevel(path: string): { report: string; ok: boolean } {
+  const { level } = loadLevelFile(path);
+  if (trace(level, new Map()).solved) {
+    return { report: `${level.name}: already solved before any mirror is placed\n`, ok: false };
+  }
+  const par = parOf(level)!;
+  const given = level.inventory["/"] + level.inventory["\\"];
+  const spare = given - par;
+  const note = spare > 0 ? `, ${spare} more than needed` : "";
+  return { report: `${level.name}: solvable, par ${par}, ${given} mirror(s) handed out${note}\n`, ok: true };
+}
+
 /** Runs the CLI and returns the process exit code. */
 export async function main(argv: readonly string[], io: Io): Promise<number> {
   try {
@@ -127,6 +149,15 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     if (args.file !== undefined && (args.list || args.level !== undefined || args.solve !== undefined)) {
       throw new UsageError("--file cannot be combined with --list, --level or --solve");
     }
+    if (args.check !== undefined) {
+      if (args.list || args.file !== undefined || args.level !== undefined || args.solve !== undefined) {
+        throw new UsageError("--check cannot be combined with --file, --list, --level or --solve");
+      }
+      const { report, ok } = checkLevel(args.check);
+      io.stdout.write(report);
+      return ok ? 0 : 1;
+    }
+
     const levels = args.file === undefined ? (io.levels ?? loadLevels)() : [loadLevelFile(args.file)];
     const savePath = progressPath(io.env);
     const progress = loadProgress(savePath);

@@ -52,6 +52,12 @@ the emitter absorb the beam.
 A missing `name`, a missing `---`, an empty board, rows of different length, unknown characters,
 no emitter or more than one, and a board without any target. The error names the file.
 
+## Checking a level of your own
+
+`npm start -- --check my.txt` says whether a level can be solved, its par, and whether you hand out more
+mirrors than needed. It exits with 1 for a level that cannot be solved or is solved before the first move,
+so it works as a CI check. `npm start -- --file my.txt` plays it.
+
 ## Adding a level
 
 1. Copy an existing file, give it the next number, and draw the board.

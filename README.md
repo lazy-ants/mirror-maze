@@ -50,6 +50,7 @@ npm start -- --level 8     # jump to a level
 npm start -- --list        # levels, par and your best results
 npm start -- --solve 3     # print a solution (spoiler!)
 npm start -- --file my.txt # play your own level
+npm start -- --check my.txt # is it solvable, and what is its par?
 ```
 
 Your progress is saved to `$MIRROR_MAZE_SAVE`, otherwise `$XDG_DATA_HOME/mirror-maze/progress.json`,
