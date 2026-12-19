@@ -32,6 +32,20 @@ function setup(overrides: Partial<Io> = {}) {
   return { io, out: () => out.join(""), err: () => err.join(""), save, stdin };
 }
 
+test("parseArgs takes the path of --file and --check in both forms", () => {
+  assert.equal(parseArgs(["--file", "a.txt"]).file, "a.txt");
+  assert.equal(parseArgs(["-f", "b.txt"]).file, "b.txt");
+  assert.equal(parseArgs(["--file=c.txt"]).file, "c.txt");
+  assert.equal(parseArgs(["--check", "d.txt"]).check, "d.txt");
+  assert.equal(parseArgs(["--check=e.txt"]).check, "e.txt");
+});
+
+test("parseArgs rejects a missing or empty path value", () => {
+  for (const argv of [["--file"], ["--check"], ["--file="], ["--check="]]) {
+    assert.throws(() => parseArgs(argv), /needs a path/, argv.join(" "));
+  }
+});
+
 test("parseArgs understands every flag, including --flag=value", () => {
   assert.deepEqual(parseArgs([]), { help: false, version: false, list: false });
   assert.equal(parseArgs(["-h"]).help, true);
