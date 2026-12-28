@@ -218,3 +218,26 @@ test("the list shows solved levels with their best result", () => {
   assert.match(text, /▸ 1  ★  A  best 1 \/ par 1/);
   assert.match(text, /  2  ☆  B$/m);
 });
+
+test("taking away a mirror that was not needed improves the saved result", () => {
+  const roomy = {
+    id: "03-roomy",
+    level: parseLevel("name: Roomy\nslash: 2\n---\n#######\n#....o#\n#.....#\n#>....#\n#######"),
+  };
+  const saved: Progress[] = [];
+  const s = new Session([roomy], emptyProgress(), { par, onProgress: (p) => saved.push(p) });
+  at(s, 2, 2); // off the beam
+  act(s, { type: "place", mirror: "/" });
+  at(s, 5, 3);
+  act(s, { type: "place", mirror: "/" });
+  assert.equal(s.progress.solved["03-roomy"]?.mirrors, 2);
+
+  at(s, 2, 2);
+  act(s, { type: "remove" });
+  assert.equal(s.game.solved, true);
+  assert.equal(s.progress.solved["03-roomy"]?.mirrors, 1);
+  assert.equal(saved.length, 2);
+
+  act(s, { type: "undo" }, { type: "redo" });
+  assert.equal(saved.length, 2, "a worse or equal result is not saved again");
+});

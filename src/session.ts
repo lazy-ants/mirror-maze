@@ -29,7 +29,6 @@ export class Session {
   mode: Mode = "play";
   /** Highlighted row in the level list. */
   selected = 0;
-  private recorded = false;
   private readonly onProgress: (progress: Progress) => void;
   private readonly parFor: (level: LoadedLevel) => number | null;
 
@@ -54,7 +53,6 @@ export class Session {
   load(index: number): void {
     this.index = index;
     this.game = new Game(this.current.level);
-    this.recorded = false;
     this.message = "";
   }
 
@@ -81,7 +79,6 @@ export class Session {
         break;
       case "restart":
         this.game.reset();
-        this.recorded = false;
         break;
       case "hint":
         this.message = this.describeHint();
@@ -141,8 +138,8 @@ export class Session {
   }
 
   private recordWin(): void {
-    if (!this.game.solved || this.recorded) return;
-    this.recorded = true;
+    if (!this.game.solved) return;
+    // Returns the same object unless this is a new best, so a win is saved only once.
     const next = recordSolved(this.progress, this.current.id, this.game.mirrorsUsed);
     if (next !== this.progress) {
       this.progress = next;
