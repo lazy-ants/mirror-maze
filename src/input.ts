@@ -49,8 +49,14 @@ const KEYS: Record<string, Action> = {
   "\x04": { type: "quit" },
 };
 
-/** Escape sequences (arrow keys, delete) first, then single characters. */
-const TOKEN = /\x1b\[[0-9;]*[A-Za-z~]|[\s\S]/gu;
+/**
+ * Escape sequences first, then single characters. A sequence has to be taken whole: F2 is
+ * `ESC O Q`, and its last letter on its own would quit the game.
+ */
+const TOKEN = /\x1b\[\[[A-Z]|\x1b\[[0-9;]*[A-Za-z~]|\x1bO[A-Za-z]|[\s\S]/gu;
+
+/** `ESC O A`, an arrow key in application cursor mode, as the usual `ESC [ A`. */
+const normalize = (token: string): string => token.replace(/^\x1bO(?=[ABCD]$)/, "\x1b[");
 
 /**
  * Turns raw terminal input into actions. One chunk may hold several keys (fast typing, paste);
@@ -58,7 +64,8 @@ const TOKEN = /\x1b\[[0-9;]*[A-Za-z~]|[\s\S]/gu;
  */
 export function decodeKeys(chunk: string): Action[] {
   const actions: Action[] = [];
-  for (const token of chunk.match(TOKEN) ?? []) {
+  for (const raw of chunk.match(TOKEN) ?? []) {
+    const token = normalize(raw);
     const action = KEYS[token] ?? KEYS[token.toLowerCase()];
     if (action !== undefined) actions.push(action);
   }

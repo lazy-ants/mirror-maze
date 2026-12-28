@@ -55,3 +55,15 @@ test("several keys in one chunk decode in order and unknown keys are skipped", (
   assert.deepEqual(decodeKeys(""), []);
   assert.deepEqual(decodeKeys("\x1b[99~"), [], "unknown escape sequences are dropped whole");
 });
+
+test("function keys do nothing instead of acting as the letter they end with", () => {
+  // F1 to F4 as sent by xterm and most others, then F1 on the Linux console.
+  for (const key of ["\x1bOP", "\x1bOQ", "\x1bOR", "\x1bOS", "\x1b[[A"]) {
+    assert.deepEqual(decodeKeys(key), [], JSON.stringify(key));
+  }
+  assert.deepEqual(decodeKeys("\x1bOQu"), [{ type: "undo" }], "the next key still counts");
+});
+
+test("arrow keys work in application cursor mode too", () => {
+  assert.deepEqual(decodeKeys("\x1bOA\x1bOB\x1bOC\x1bOD"), decodeKeys("\x1b[A\x1b[B\x1b[C\x1b[D"));
+});
