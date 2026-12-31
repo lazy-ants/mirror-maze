@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -140,7 +140,7 @@ test("playing: solving a level is saved and shows up in --list", async () => {
   assert.equal(again.out(), "1  ★ A  (par 1)  best 1\n2    B  (par 1)\n");
 });
 
-test("an unwritable save location does not crash the game", async () => {
+test("an unwritable save location does not crash the game, and the player is told", async () => {
   // A regular file where a directory is needed: creating the save folder fails with ENOTDIR.
   const blocker = join(mkdtempSync(join(tmpdir(), "mm-app-")), "file");
   writeFileSync(blocker, "x");
@@ -149,6 +149,27 @@ test("an unwritable save location does not crash the game", async () => {
   t.stdin.write("\x1b[B".repeat(2) + "\x1b[C".repeat(4) + "/");
   t.stdin.write("q");
   assert.equal(await run, 0);
+  assert.match(t.out(), /Solved with 1 mirror![^]*Progress is not being saved: ENOTDIR/);
+  assert.match(t.err(), /^mirror-maze: progress was not saved: ENOTDIR.*\n$/);
+});
+
+test("a save that failed during the game is tried again on quit", async () => {
+  // The save folder is missing its place at first: a regular file is in the way.
+  const blocker = join(mkdtempSync(join(tmpdir(), "mm-app-")), "file");
+  writeFileSync(blocker, "x");
+  const save = join(blocker, "progress.json");
+  const t = setup({ isTTY: true, env: { MIRROR_MAZE_SAVE: save } });
+  const run = main(["--level", "1"], t.io);
+  t.stdin.write("\x1b[B".repeat(2) + "\x1b[C".repeat(4) + "/");
+  await new Promise((r) => setImmediate(r));
+  assert.match(t.out(), /Progress is not being saved/);
+
+  rmSync(blocker);
+  t.stdin.write("q");
+  assert.equal(await run, 0);
+  assert.equal(t.err(), "");
+  const saved = JSON.parse(readFileSync(save, "utf8")) as { solved: unknown };
+  assert.deepEqual(saved.solved, { "01-a": { mirrors: 1 } });
 });
 
 function levelFile(text: string): string {

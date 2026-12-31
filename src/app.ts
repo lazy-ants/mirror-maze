@@ -175,17 +175,27 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
       io.stderr.write(`mirror-maze: cannot move the unreadable save ${savePath}: ${(err as Error).message}\n`);
       return 1;
     }
+    // A failed save must not end a game in progress, but the player has to know about it.
+    const trySave = (p: Progress): string | undefined => {
+      try {
+        saveProgress(savePath, p);
+        return undefined;
+      } catch (err) {
+        return (err as Error).message;
+      }
+    };
+    let saveError: string | undefined;
     const session = new Session(levels, progress, {
       start,
       onProgress: (p) => {
-        try {
-          saveProgress(savePath, p);
-        } catch {
-          // Losing a save must never end a game in progress.
-        }
+        saveError = trySave(p);
+        if (saveError !== undefined) session.message = `Progress is not being saved: ${saveError}`;
       },
     });
     await runUi(session, { input: io.stdin, output: io.stdout, theme: makeTheme(detectColor(io.env, io.isTTY)) });
+    // The disk may have room again by now; the session still holds every result.
+    if (saveError !== undefined) saveError = trySave(session.progress);
+    if (saveError !== undefined) io.stderr.write(`mirror-maze: progress was not saved: ${saveError}\n`);
     return 0;
   } catch (err) {
     if (err instanceof UsageError) {
