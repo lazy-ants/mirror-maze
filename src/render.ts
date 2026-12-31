@@ -99,7 +99,9 @@ export function renderGame(game: Game, theme: Theme, info: ScreenInfo): string {
   if (game.solved) {
     const n = game.mirrorsUsed;
     const plural = n === 1 ? "mirror" : "mirrors";
-    lines.push(theme.paint("good", `  ★ Solved with ${n} ${plural}!  Press n for the next level.`));
+    // The last level, and a level played with --file, have nothing after them.
+    const next = info.index + 1 < info.total ? "  Press n for the next level." : "";
+    lines.push(theme.paint("good", `  ★ Solved with ${n} ${plural}!${next}`));
   } else if (level.hint !== "") {
     lines.push(theme.paint("dim", `  ${level.hint}`));
   }

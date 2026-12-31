@@ -118,6 +118,13 @@ test("renderGame shows the level hint until it is solved and then the banner", (
   assert.ok(solved.includes("★"));
 });
 
+test("the banner offers the next level only when there is one", () => {
+  const g = new Game(level([".o.", ">..", "..."]));
+  g.place(1, 1, "/");
+  assert.ok(renderGame(g, plain, { index: 0, total: 2 }).includes("Solved with 1 mirror!  Press n for the next level."));
+  assert.ok(!renderGame(g, plain, { index: 1, total: 2 }).includes("Press n"));
+});
+
 test("renderGame appends a one-off message", () => {
   const g = new Game(level([".o.", ">..", "..."]));
   assert.ok(renderGame(g, plain, { index: 0, total: 1, message: "No mirrors left." }).includes("No mirrors left."));
